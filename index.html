@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1-7 인스타 하트시그널</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+        }
+        .phone-container {
+            width: 100%;
+            max-width: 420px;
+            height: 100vh;
+            background-color: #000000;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+        }
+        .top-bar {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 14px;
+            border-bottom: 1px solid #262626;
+        }
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 60px;
+        }
+        /* 스토리 화면 */
+        .story-screen {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .story-tray {
+            display: flex;
+            gap: 12px;
+            padding: 10px 5px;
+            border-bottom: 1px solid #262626;
+            overflow-x: auto;
+        }
+        .story-circle {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 2px solid #de005f;
+            padding: 2px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .story-circle img { width: 100%; height: 100%; border-radius: 50%; background: #333; object-fit: cover;}
+        .story-viewer {
+            background: #1a1a1a;
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid #333;
+        }
+        .story-img-desc {
+            background: #000;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #ccc;
+            line-height: 1.5;
+            margin: 10px 0;
+            border-left: 3px solid #de005f;
+        }
+        /* 프로필 화면 */
+        .profile-container { padding: 15px; }
+        .profile-header { display: flex; align-items: center; gap: 20px; margin-bottom: 15px; }
+        .main-avatar { width: 75px; height: 75px; border-radius: 50%; background: #333; border: 1px solid #444; }
+        .stats-grid { display: flex; gap: 20px; text-align: center; font-size: 14px; }
+        .profile-bio { font-size: 13px; line-height: 1.4; margin-bottom: 15px; color: #ddd; }
+        .memo-bubble { background: #262626; padding: 6px 12px; border-radius: 12px; font-size: 11px; display: inline-block; margin-bottom: 10px; border: 1px solid #444; }
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1a1a1a; font-size: 14px; }
+        /* 디엠 화면 */
+        .dm-list-container { padding: 10px 0; }
+        .memo-row { display: flex; gap: 12px; padding: 10px 15px; border-bottom: 1px solid #262626; overflow-x: auto; }
+        .memo-slot { text-align: center; font-size: 11px; width: 60px; flex-shrink: 0; }
+        .memo-cloud { background: #262626; padding: 6px; border-radius: 10px; font-size: 10px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid #333; }
+        .dm-row { display: flex; align-items: center; padding: 12px 15px; border-bottom: 1px solid #141414; cursor: pointer; }
+        .dm-row:hover { background: #111; }
+        .dm-info { flex: 1; margin-left: 12px; }
+        .dm-name { font-size: 14px; font-weight: bold; margin-bottom: 3px; }
+        .dm-preview { font-size: 12px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 260px; }
+        /* 채팅방 */
+        .chat-container { display: flex; flex-direction: column; height: 100%; }
+        .chat-msgs { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; height: 380px; }
+        .bubble { max-width: 75%; padding: 10px 14px; border-radius: 18px; font-size: 13px; line-height: 1.4; }
+        .bubble.in { background: #262626; align-self: flex-start; }
+        .bubble.out { background: #3797f0; color: #fff; align-self: flex-end; }
+        .choice-box { padding: 12px; background: #121212; border-top: 1px solid #262626; display: flex; flex-direction: column; gap: 6px; }
+        .btn-choice { background: #262626; color: #fff; border: 1px solid #3c3c3c; padding: 10px; border-radius: 8px; text-align: left; font-size: 12px; cursor: pointer; }
+        .btn-choice:hover { background: #323232; }
+        /* 하단 탭 내비게이션 */
+        .nav-bar { position: absolute; bottom: 0; width: 100%; height: 50px; background: #000; border-top: 1px solid #262626; display: flex; justify-content: space-around; align-items: center; }
+        .nav-btn { background: none; border: none; color: #fff; font-size: 12px; cursor: pointer; opacity: 0.6; }
+        .nav-btn.active { opacity: 1; color: #3797f0; font-weight: bold; }
+        
+        /* 짝 맞추기 UI 스타일 */
+        .match-section { background: #1c1c1e; border-radius: 10px; padding: 12px; margin-top: 15px; border: 1px solid #3a3a3c; }
+        .match-select { background: #2c2c2e; color: #fff; border: 1px solid #48484a; padding: 6px; border-radius: 6px; font-size: 12px; width: 45%; margin: 5px 2%; }
+        .match-btn { background: #3797f0; color: #fff; border: none; padding: 8px; width: 94%; margin: 8px 3% 0 3%; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="phone-container">
+    <div class="top-bar">
+        <span id="header-time">4:44</span>
+        <span id="header-title">Instagram</span>
+        <span>📶 78%</span>
+    </div>
+
+    <div class="content-area" id="view-port">
+        </div>
+
+    <div class="nav-bar">
+        <button class="nav-btn active" id="nav-home" onclick="goTab('home')">🏠 홈스토리</button>
+        <button class="nav-btn" id="nav-dm" onclick="goTab('dm')">💬 메시지</button>
+        <button class="nav-btn" id="nav-profile" onclick="goTab('profile')">👤 내 인스타</button>
+    </div>
+</div>
+
+<script>
+    let activeStory = '태양';
+    
+    function goTab(tab) {
+        document.querySelectorAll('.nav-bar button').forEach(b => b.classList.remove('active'));
+        document.getElementById('nav-' + tab).classList.add('active');
+        
+        if(tab === 'home') renderHome();
+        else if(tab === 'dm') renderDMList();
+        else if(tab === 'profile') renderProfile();
+    }
+
+    // 1. 홈 & 스토리 카드 연출
+    function renderHome() {
+        document.getElementById('header-title').innerText = "Instagram";
+        const vp = document.getElementById('view-port');
+        
+        vp.innerHTML = `
+            <div class="story-screen">
+                <div class="story-tray">
+                    <div class="story-circle" onclick="setStory('태양')"><img src="https://via.placeholder.com/50/555/fff?text=☀" alt="태양"></div>
+                    <div class="story-circle" onclick="setStory('하엘')"><img src="https://via.placeholder.com/50/777/fff?text=🌙" alt="하엘"></div>
+                    <div class="story-circle" onclick="setStory('진아')"><img src="https://via.placeholder.com/50/999/fff?text=👟" alt="진아"></div>
+                    <div class="story-circle" onclick="setStory('서하랑')"><img src="https://via.placeholder.com/50/aaa/fff?text=🦇" alt="하랑"></div>
+                </div>
+
+                <div class="story-viewer" id="story-display">
+                    </div>
+                
+                <div style="border-top:1px solid #262626; padding-top:10px;">
+                    <div style="font-size:12px; font-weight:bold; margin-bottom:5px;">2doyoo_ngear</div>
+                    <div style="font-size:11px; color:#aaa; margin-bottom:5px;">🎵 WYVERN (KOR) · With You</div>
+                    <div style="background:#111; height:120px; border-radius:6px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; color:#888; border:1px dashed #333;">
+                        [피드 이미지: 1000007601_3.jpg 고증]<br>야간에 도로 위에서 엔진 피스톤 로고가 박힌 검은색 픽시 자전거를 타는 하체 구도 포착. 페달에 불빛 반사됨.
+                    </div>
+                </div>
+            </div>
+        `;
+        setStory(activeStory);
+    }
+
+    function setStory(name) {
+        activeStory = name;
+        const display = document.getElementById('story-display');
+        if(!display) return;
+
+        if(name === '태양') {
+            display.innerHTML = `
+                <div style="font-size:12px; color:#aaa; margin-bottom:8px;"><b>two_sun_10701</b> (이태양) • 4시간 전</div>
+                <div class="story-img-desc">
+                    <b>🖼️ [스토리 사진 묘사]</b><br>
+                    체육관 매트 구석에 놓인 파란색 스트랩이 감긴 자전거 헬멧과 반쯤 마신 탄산음료 캔이 서늘하게 찍혀 있다. 배경 뒤로 은근히 노란색 운동 가방이 겹쳐 보인다.
+                </div>
+                <div style="font-size:13px; font-weight:500;">"오늘따라 매트가 왜 이렇게 딱딱하냐.. 자전거 체인 기름 칠하러 갈 사람 구함"</div>
+            `;
+        } else if(name === '하엘') {
+            display.innerHTML = `
+                <div style="font-size:12px; color:#aaa; margin-bottom:8px;"><b>hahahahael4</b> (하엘) • 2시간 전</div>
+                <div class="story-img-desc">
+                    <b>🖼️ [스토리 사진 묘사]</b><br>
+                    카페 테이블 위에 놓인 시럽 펌프통과 설탕 봉지들. 초점이 흐려진 배경 너머로 어떤 남자애의 듬직한 뒷모습이 실루엣으로 아스라하게 찍혀 있다.
+                </div>
+                <div style="font-size:13px; font-weight:500;">"단 거 싫어한다면서 시럽은 왜 세 번이나 짜냐? 모순 오지네 진짜 ㅋㅋ"</div>
+            `;
+        } else if(name === '진아') {
+            display.innerHTML = `
+                <div style="font-size:12px; color:#aaa; margin-bottom:8px;"><b>jinah_5652</b> (황진아) • 6시간 전</div>
+                <div class="story-img-desc">
+                    <b>🖼️ [스토리 사진 묘사]</b><br>
+                    태권도장 문틀에 기대어 찍은 거울 셀카. 발목에 감긴 보호대와 함께 바닥에 뒹굴고 있는 파란색 자전거 열쇠고리가 은밀하게 노출되어 있다.
+                </div>
+                <div style="font-size:13px; font-weight:500;">"자꾸 밖에 누구 돌아다니는데 자주보이는데 누구임?"</div>
+            `;
+        } else if(name === '서하랑') {
+            display.innerHTML = `
+                <div style="font-size:12px; color:#aaa; margin-bottom:8px;"><b>서하랑</b> • 1일 전</div>
+                <div class="story-img-desc">
+                    <b>🖼️ [스토리 사진 묘사: 1000007607_3.jpg]</b><br>
+                    칠판 앞에서 똑같은 포즈를 취하고 있는 군인 캐릭터들이 무한 반복되는 기괴한 밈 합성 짤방. 하단에 'Hoca sonsuz tekrar döngüsünde' 자막.
+                </div>
+                <div style="font-size:12px; color:#ff3366;">⚠️ 만우절 지났는데 낚시 디엠 보내는 중</div>
+            `;
+        }
+    }
+
+    // 2. 메시지 리스트
+    function renderDMList() {
+        document.getElementById('header-title').innerText = "Direct Messages";
+        const vp = document.getElementById('view-port');
+        vp.innerHTML = `
+            <div class="dm-list-container">
+                <div class="memo-row">
+                    <div class="memo-slot"><div class="memo-cloud">새로운 하루..</div><div>내 메모</div></div>
+                    <div class="memo-slot"><div class="memo-cloud">🎵 TAKE ME</div><div>시하</div></div>
+                    <div class="memo-slot"><div class="memo-cloud">🎵 보통연애</div><div>안하임</div></div>
+                    <div class="memo-slot"><div class="memo-cloud">🎵 니가 떠난..</div><div>민준부계</div></div>
+                </div>
+
+                <div class="dm-row" onclick="openRoom('all')">
+                    <div class="story-circle" style="border-color:#3797f0; width:40px; height:40px;">🦄</div>
+                    <div class="dm-info">
+                        <div class="dm-name">1-7반 단뎀방 📌</div>
+                        <div class="dm-preview">찬율: 야 이번 반티 축구복으로 밀자니까? 차예나 반응 개싸늘함;</div>
+                    </div>
+                </div>
+
+                <div class="dm-row" onclick="openRoom('boys')">
+                    <div class="story-circle" style="border-color:#ffcc00; width:40px; height:40px;">🌶️</div>
+                    <div class="dm-info">
+                        <div class="dm-name">1-7 남자 단뎀 📌</div>
+                        <div class="dm-preview">신민재: 황진아 걔 태권도장 끝날 때 자꾸 내 동선에 걸리는데..</div>
+                    </div>
+                </div>
+
+                <div class="dm-row" onclick="openRoom('harang')">
+                    <div class="story-circle" style="border-color:#aaa; width:40px; height:40px;">👤</div>
+                    <div class="dm-info">
+                        <div class="dm-name">서하랑 (1000007607_3.jpg 대화)</div>
+                        <div class="dm-preview">ㅋㅋ 답장해서 당신은 감염 되셨습니다!!</div>
+                    </div>
+                </div>
+
+                <div class="dm-row" onclick="openRoom('yujun')">
+                    <div class="story-circle" style="border-color:#de005f; width:40px; height:40px;">👤</div>
+                    <div class="dm-info">
+                        <div class="dm-name">양유준 (yangyujun579)</div>
+                        <div class="dm-preview">승현아 도형이랑 박세은 부계 맞팔 목록 이상하지 않냐?</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // 3. 디엠 대화방 구현
+    function openRoom(room) {
+        const vp = document.getElementById('view-port');
+        
+        if(room === 'all') {
+            vp.innerHTML = `
+                <div class="chat-container">
+                    <div class="chat-msgs" id="cbox">
+                        <div class="bubble in"><b>이찬율:</b> 반티 그냥 등번호 박힌 축구복 가자 김시하랑 차예나 톡방 읽씹하는 거 보소</div>
+                        <div class="bubble in"><b>도형:</b> 난 박세은이 고르는 거 아무거나 다 찬성임 ㅇㅇ</div>
+                        <div class="bubble in"><b>예나:</b> 축구복 진짜 아니야 땀내 나게 생김. 차라리 하엘이가 말한 거로 맞춰</div>
+                    </div>
+                    <div class="choice-box">
+                        <button class="btn-choice" onclick="talk('all', 1)">1. "도형이 왜 은근슬쩍 박세은 의견에만 무조건 찬성하냐? 수상하네"</button>
+                        <button class="btn-choice" onclick="talk('all', 2)">2. "유하엘이 추천한 반티 시안은 뭐였는데?"</button>
+                    </div>
+                </div>
+            `;
+        } else if(room === 'boys') {
+            vp.innerHTML = `
+                <div class="chat-container">
+                    <div class="chat-msgs" id="cbox">
+                        <div class="bubble in"><b>신민재:</b> 황진아 걔 태권도 관장님이 내 먼 친척인데, 맨날 나 올 때 쳐다보는 느낌임</div>
+                        <div class="bubble in"><b>이태양:</b> 착각도 병이다 민재야 ㅋㅋㅋ 정글 돌더니 뇌까지 갱킹당했냐?</div>
+                        <div class="bubble in"><b>김민준:</b> 태양아 참아 내가 너 저번에 황진아 스토리 올라오자마자 학원 짼 거 내가 다 봄</div>
+                    </div>
+                    <div class="choice-box">
+                        <button class="btn-choice" onclick="talk('boys', 1)">1. "민재야 꿈 깨고 포고나 켜라. 태양아 너 그때 왜 학원 짼 거냐?"</button>
+                        <button class="btn-choice" onclick="talk('boys', 2)">2. "민준아 너 근데 부계 팔로워 중에 특이한 사람 있더라?"</button>
+                    </div>
+                </div>
+            `;
+        } else if(room === 'harang') {
+            vp.innerHTML = `
+                <div class="chat-container">
+                    <div class="chat-msgs" id="cbox">
+                        <div class="bubble in"><b>서하랑:</b> [이미지 전송] ㅋㅋ 답장해서 당신은 감염 되셨습니다!! 리스트 중 하나 메모에 안 올리면 5만 원 줘야 함. 1.나 소년원 감 2.나 고백받음...</div>
+                        <div class="bubble out">응디</div>
+                    </div>
+                    <div class="choice-box">
+                        <button class="btn-choice" onclick="talk('harang', 1)">1. "이 장난 단뎀방 애들한테 다 돌린 거임?"</button>
+                        <button class="btn-choice" onclick="talk('harang', 2)">2. "이거 낚여서 진짜 메모에 고백받았다고 쓴 애 있냐?"</button>
+                    </div>
+                </div>
+            `;
+        } else if(room === 'yujun') {
+            vp.innerHTML = `
+                <div class="chat-container">
+                    <div class="chat-msgs" id="cbox">
+                        <div class="bubble in"><b>양유준:</b> 승현아 너 도형 부계 계정인 @p_q_ddb 팔로잉 목록 봤냐? 박세은 본계 맞팔인데, 박세은 부계(@s_eun014) 소개글에 적힌 아이돌 태그랑 도형이 프로필 배경 음악이랑 장르가 똑같음.</div>
+                    </div>
+                    <div class="choice-box">
+                        <button class="btn-choice" onclick="talk('yujun', 1)">1. "박세은이랑 도형이 DM 자주 하는 기류가 있긴 하더라."</button>
+                        <button class="btn-choice" onclick="talk('yujun', 2)">2. "황진아랑 유하엘이 서로 인스타 저격 글 올린 건 어떻게 됨?"</button>
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    function talk(room, id) {
+        const cbox = document.getElementById('cbox');
+        const choiceBox = document.querySelector('.choice-box');
+        
+        if(room === 'all') {
+            if(id === 1) {
+                cbox.innerHTML += `<div class="bubble out">도형 왜 은근슬쩍 박세은 의견에만 무조건 찬성하냐? 수상하네</div>`;
+                setTimeout(() => {
+                    cbox.innerHTML += `<div class="bubble in"><b>도형:</b> 아 뭔 소리야;; 그냥 저번에 체육 수행평가 조 짤 때 박세은이 캐리 해줘서 의리 지키는 거야</div>`;
+                    cbox.scrollTop = cbox.scrollHeight;
+                }, 600);
+            } else {
+                cbox.innerHTML += `<div class="bubble out">유하엘이 추천한 반티 시안은 뭐였는데?</div>`;
+                setTimeout(() => {
+                    cbox.innerHTML += `<div class="bubble in"><b>하엘:</b> 노란색 후드티에 가슴팍에 미니 핫도그 자수 박힌 거 고르자고 했는데 이찬율이 컷함 ㅡㅡ</div>`;
+                    cbox.scrollTop = cbox.scrollHeight;
+                }, 600);
+            }
+        } else if(room === 'boys') {
+            if(id === 1) {
+                cbox.innerHTML += `<div class="bubble out">민재야 꿈 깨고 포고나 켜라. 태양아 너 그때 왜 학원 짼 거냐?</div>`;
+                setTimeout(() => {
+                    cbox.innerHTML += `<div class="bubble in"><b>이태양:</b> 아 자전거 타이어 펑크 나서 고치러 가느라 늦은 거임;; 황진아 도장 근처 자전거 샵 간 거 절대 아니다</div>`;
+                    cbox.scrollTop = cbox.scrollHeight;
+                }, 600);
+            } else {
+                cbox.innerHTML += `<div class="bubble out">민준아 너 근데 부계 팔로워 중에 특이한 사람 있더라?</div>`;
+                setTimeout(() => {
+                    cbox.innerHTML += `<div class="bubble in"><b>김민준:</b> 내 부계 팔로워 11명 누구 있는지도 아냐? 차예나 본계랑 맞팔인 거 말고는 비밀임 ㅅㄱ</div>`;
+                    cbox.scrollTop = cbox.scrollHeight;
+                }, 600);
+            }
+        } else if(room === 'harang') {
+            if(id === 1) {
+                cbox.innerHTML += `<div class="bubble out">이 장난 단뎀방 애들한테 다 돌린 거임?</div>`;
+                setTimeout(() => {
+                    cbox.innerHTML += `<div class="bubble in"><b>서하랑:</b> 어 ㅋㅋ 남자애들 단뎀에만 다 찔러봤는데 진지하게 정색 빠는 애들 몇 명 있더라ㅋ</div>`;
+                    cbox.scrollTop = cbox.scrollHeight;
+                }, 600);
+            } else {
+                cbox.innerHTML += `<div class="bubble out">이거 낚여서 진짜 메모에 고백받았다고 쓴 애 있냐?</div>`;
+                setTimeout(() => {
+                    cbox.innerHTML += `<div class="bubble in"><b>서하랑:</b> 야 승현아 니 프로필 상단 메모 보니까 '홀딱 반함...' 이라고 떠 있던데 너야말로 누구한테 낚인 거냐? ㅋㅋㅋ</div>`;
+                    cbox.scrollTop = cbox.scrollHeight;
+                }, 600);
+            }
+        } else if(room === 'yujun') {
+            if(id === 1) {
+                cbox.innerHTML += `<div class="bubble out">박세은이랑 도형이랑 DM 자주 하는 기류가 있긴 하더라.</div>`;
+                setTimeout(() => {
+                    cbox.innerHTML += `<div class="bubble in"><b>양유준:</b> 맞지? 도형이 게시물 0개인데 박세은 글에는 1초 만에 하트 누르는 거 내가 눈치챔. 왔다 왔어.</div>`;
+                    cbox.scrollTop = cbox.scrollHeight;
+                }, 600);
+            } else {
+                cbox.innerHTML += `<div class="bubble out">황진아랑 유하엘이 서로 인스타 저격 글 올린 건 어떻게 됨?</div>`;
+                setTimeout(() => {
+                    cbox.innerHTML += `<div class="bubble in"><b>양유준:</b> 유하엘이 저번에 '설탕' 어쩌고 적은 거, 황진아가 맨날 설탕 범벅 핫도그 사 먹는 특정 자전거남(태양) 저격해서 유하엘이 질투 섞인 레이더 돌린 거라는 소문이 있던데</div>`;
+                    cbox.scrollTop = cbox.scrollHeight;
+                }, 600);
+            }
+        }
+        
+        choiceBox.innerHTML = `<button class="btn-choice" style="text-align:center; background:#444;" onclick="renderDMList()">↩️ 메시지 목록으로 나가기</button>`;
+    }
+
+    // 4. 내 프로필 화면 (짝 맞추기 내장 기능 복구형)
+    function renderProfile() {
+        document.getElementById('header-title').innerText = "z.sun0h_0108";
+        const vp = document.getElementById('view-port');
+        vp.innerHTML = `
+            <div class="profile-container">
+                <div class="memo-bubble">💬 홀딱 반함...</div>
+                <div class="profile-header">
+                    <div class="main-avatar"></div>
+                    <div class="stats-grid">
+                        <div><b>6</b><br><span style="font-size:11px; color:#aaa;">게시물</span></div>
+                        <div><b>200</b><br><span style="font-size:11px; color:#aaa;">팔로워</span></div>
+                        <div><b>215</b><br><span style="font-size:11px; color:#aaa;">팔로잉</span></div>
+                    </div>
+                </div>
+                <div class="profile-bio">
+                    <b>지승현</b> <span style="color:#888; font-size:11px;">he</span><br>
+                    인스타 접음<br>
+                    <span style="color:#3797f0;">🔗 z.sun0h_0108</span> | 🎵 Television / So Far So...
+                </div>
+                
+                <div style="font-size:12px; font-weight:bold; padding-bottom:8px; border-bottom:1px solid #262626; margin-bottom:10px;">📋 내 팔로잉 목록 중 추리 대상자</div>
+                <div style="max-height: 120px; overflow-y:auto; margin-bottom: 10px;">
+                    <div class="list-item"><span>도형 (p_q_ddb)</span><span style="color:#888; font-size:12px;">맞팔 중</span></div>
+                    <div class="list-item"><span>세은 (s_eun014)</span><span style="color:#888; font-size:12px;">맞팔 중</span></div>
+                    <div class="list-item"><span>신민재 (sinminjae90)</span><span style="color:#888; font-size:12px;">맞팔 중</span></div>
+                    <div class="list-item"><span>이태양 (two_sun_10701)</span><span style="color:#888; font-size:12px;">맞팔 중</span></div>
+                    <div class="list-item"><span>시하 (si.ha4487)</span><span style="color:#888; font-size:12px;">맞팔 중</span></div>
+                    <div class="list-item"><span>황진아 (jinah_5652)</span><span style="color:#888; font-size:12px;">맞팔 중</span></div>
+                </div>
+
+                <div class="match-section">
+                    <div style="font-size: 12px; font-weight: bold; color: #ff5252; margin-bottom: 8px; text-align: center;">💘 1-7반 비밀 레이더 (짝 맞추기)</div>
+                    <div style="display: flex; justify-content: center; align-items: center;">
+                        <select class="match-select" id="boy-select">
+                            <option value="">남자 선택</option>
+                            <option value="도형">도형</option>
+                            <option value="이태양">이태양</option>
+                            <option value="김민준">김민준</option>
+                        </select>
+                        <span style="font-size: 12px; color: #aaa;">❤</span>
+                        <select class="match-select" id="girl-select">
+                            <option value="">여자 선택</option>
+                            <option value="박세은">박세은</option>
+                            <option value="황진아">황진아</option>
+                            <option value="신민재">신민재</option>
+                        </select>
+                    </div>
+                    <button class="match-btn" onclick="checkMatch()">시그널 확인하기</button>
+                    <div id="match-result" style="font-size: 11px; text-align: center; margin-top: 10px; font-weight: 500; color: #aaa; min-height: 15px;"></div>
+                </div>
+            </div>
+        `;
+    }
+
+    // 짝 맞추기 판단 함수
+    function checkMatch() {
+        const boy = document.getElementById('boy-select').value;
+        const girl = document.getElementById('girl-select').value;
+        const resultDiv = document.getElementById('match-result');
+
+        if(!resultDiv) return;
+
+        if(!boy || !girl) {
+            resultDiv.innerText = "⚠️ 남녀 인물을 모두 선택해라슨!!";
+            resultDiv.style.color = "#ffcc00";
+            return;
+        }
+
+        if ((boy === "도형" && girl === "박세은") || 
+            (boy === "이태양" && girl === "황진아") || 
+            (boy === "김민준" && girl === "신민재")) {
+            resultDiv.innerText = `🎉 정답이긔!! [${boy} ❤ ${girl}] 연결 성공!`;
+            resultDiv.style.color = "#4caf50";
+        } else {
+            resultDiv.innerText = `❌ 쌰갈!! [${boy} ❤ ${girl}] 은(는) 빗나갔다...`;
+            resultDiv.style.color = "#ff5252";
+        }
+    }
+
+    // 초기 홈 화면 기동
+    renderHome();
+</script>
+
+</body>
+</html>
